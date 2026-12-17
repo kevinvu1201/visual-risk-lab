@@ -17,7 +17,7 @@ _CSS = """
 <style>
 .block-container {max-width: 1150px; padding-top: 4rem;}
 .kicker {text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; font-weight: 600;
-         color: #3b82f6; margin-bottom: -0.6rem;}
+         color: #3b82f6; margin-bottom: 0;}
 .lede {font-size: 1.15rem; line-height: 1.6; opacity: .85; max-width: 48rem;}
 .sec {display: flex; align-items: center; gap: .7rem; font-size: 1.55rem; font-weight: 700;
       margin: 2.4rem 0 .6rem; padding-top: 1.4rem; border-top: 1px solid rgba(148,163,184,.35);}
@@ -35,7 +35,7 @@ _CSS = """
 .stButton button p {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
 [data-testid="stMetricLabel"] p {white-space: normal !important; line-height: 1.25;}
 [data-testid="stMetricValue"] {font-size: 1.6rem;}
-.ctitle {font-weight: 600; font-size: .98rem; line-height: 1.35; margin: .6rem 0 -.6rem;}
+.ctitle {font-weight: 600; font-size: .98rem; line-height: 1.35; margin: .6rem 0 0; padding-bottom: 2px;}
 .katex-display {overflow-x: auto; overflow-y: hidden; padding: .15rem 0;}
 .flips {font-family: ui-monospace, Consolas, monospace; letter-spacing: .15em; word-break: break-all; opacity: .8;}
 </style>
