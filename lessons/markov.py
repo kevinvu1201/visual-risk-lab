@@ -111,7 +111,7 @@ Start with the simplest case: a loan that is either **Current** (paying on time)
 payments) each month. Set the two transition probabilities and press ▶ Play to watch one loan wander between
 the states. Thicker arrows mean more likely moves.
 """)
-    c1, c2 = st.columns([1, 2.2])
+    c1, c2 = st.columns([1, 2])
     with c1:
         a = st.slider("P(Current → Late)", 0.0, 1.0, 0.15, 0.01)
         b = st.slider("P(Late → Current)", 0.0, 1.0, 0.45, 0.01)
@@ -125,8 +125,8 @@ the states. Thicker arrows mean more likely moves.
                           speed={"slow": 1000, "normal": 600, "fast": 250}[speed]), key=f"mk2_{a}_{b}_{seed}")
     with c1:
         st.markdown("**Transition matrix**")
-        st.dataframe(pd.DataFrame(P, index=["from Current", "from Late"], columns=["to Current", "to Late"]).round(2),
-                     use_container_width=True)
+        st.table(pd.DataFrame(P, index=["from Current", "from Late"], columns=["to Current", "to Late"])
+                 .style.format("{:.2f}"))
 
     long = simulate(P, 0, 2000, seed + 99)
     frac = np.cumsum(long == 0) / np.arange(1, len(long) + 1)
@@ -179,22 +179,23 @@ $\\pi = \\pi P$.
                 "the long-run behaviour update.")
     names = ["Sunny", "Cloudy", "Rainy"]
     default = pd.DataFrame([[0.7, 0.2, 0.1], [0.3, 0.4, 0.3], [0.2, 0.4, 0.4]], index=names, columns=names)
-    c1, c2 = st.columns([1, 1.6])
+    st.caption("Tap a number to change it. Each row is 'from' a state, each column 'to' a state.")
+    edited = st.data_editor(default, use_container_width=True, key="mk3_edit",
+                            column_config={c: st.column_config.NumberColumn(min_value=0.0, max_value=10.0,
+                                                                             step=0.05, format="%.2f") for c in names})
+    M = edited.to_numpy(float).clip(min=0)
+    rs = M.sum(axis=1, keepdims=True)
+    M = np.where(rs > 0, M / np.where(rs > 0, rs, 1), np.eye(3))
+    if (rs == 0).any():
+        st.warning("A row of zeros was treated as 'stay put'.")
+    c1, c2 = st.columns([1, 1.3])
     with c1:
-        edited = st.data_editor(default, use_container_width=True, key="mk3_edit",
-                                column_config={c: st.column_config.NumberColumn(min_value=0.0, max_value=10.0,
-                                                                                 step=0.05) for c in names})
-        M = edited.to_numpy(float).clip(min=0)
-        rs = M.sum(axis=1, keepdims=True)
-        M = np.where(rs > 0, M / np.where(rs > 0, rs, 1), np.eye(3))
-        if (rs == 0).any():
-            st.warning("A row of zeros was treated as 'stay put'.")
         t_pow = st.slider("Show the matrix Pᵗ for t =", 1, 30, 1)
         seed3 = reseed("mk3_seed", "🎲 New walk")
         Pt = np.linalg.matrix_power(M, t_pow)
         hm = go.Figure(go.Heatmap(z=Pt, x=[f"to {n}" for n in names], y=[f"from {n}" for n in names], zmin=0, zmax=1,
                                   colorscale="Blues", text=np.round(Pt, 3), texttemplate="%{text}", showscale=False))
-        style(hm, 260, f"P^{t_pow}: rows become identical as t grows", yaxis=dict(autorange="reversed"))
+        style(hm, 260, f"Pᵗ for t = {t_pow}: rows become identical as t grows", yaxis=dict(autorange="reversed"))
         show(hm)
     with c2:
         cols3 = ["#eab308", "#64748b", BLUE]
@@ -266,7 +267,7 @@ exponentially.
 """)
 
     section(2, "Following individual borrowers")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         start = st.selectbox("Starting rating", RATINGS[:-1], index=3)
         n_paths = st.slider("Number of borrowers", 1, 40, 15)
@@ -294,7 +295,7 @@ If next year's move depends only on today's rating (the Markov property) and the
 (**time-homogeneity**), the $t$-year migration matrix is simply the one-year matrix raised to the power $t$:
 """)
     st.latex(r"M^{(t)} = M^t, \qquad \text{cumulative PD}_i(t) = (M^t)_{i,D}")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         start2 = st.selectbox("Starting rating ", RATINGS[:-1], index=3)
         horizon = st.slider("Horizon t (years)", 1, 30, 5)

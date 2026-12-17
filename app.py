@@ -4,7 +4,7 @@ Run with:  streamlit run app.py
 """
 import streamlit as st
 
-st.set_page_config(page_title="Visual Risk Lab", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Visual Risk Lab", page_icon="📊", layout="wide", initial_sidebar_state="collapsed")
 
 from common import header, setup  # noqa: E402
 from lessons import bayes, markov, ml, pca, probability, regression  # noqa: E402
@@ -17,9 +17,9 @@ def home():
            "credit-risk work. Every lesson mixes a short written explanation with charts you can play with: "
            "move a slider, press a button, and watch the idea happen.")
     st.markdown("""
-**How to use it.** Pick a lesson from the sidebar or from the list below. Each lesson is a single page that
+**How to use it.** Pick a lesson from the list below, or open the menu (›) at the top left. Each lesson is a single page that
 scrolls from intuition to formulas, with numbered sections. Coloured boxes mark the **key idea**, the link to
-**credit risk**, and common pitfalls (**watch out**). Everything runs on your own computer: no internet needed.
+**credit risk**, and common pitfalls (**watch out**). Everything runs on your own device.
 """)
     groups = [
         ("Probability & statistics", "Start here. The language of uncertainty.", [
@@ -89,3 +89,14 @@ nav = st.navigation({
     "Dimension reduction": [P["pca"]],
 })
 nav.run()
+
+# Previous / next lesson buttons, so the lessons can be read in order without opening the menu.
+ORDER = [HOME, *P.values()]
+idx = next((i for i, p in enumerate(ORDER) if p.url_path == nav.url_path), None)
+if idx is not None:
+    st.divider()
+    left, right = st.columns(2)
+    if idx > 0:
+        left.page_link(ORDER[idx - 1], label=f"← {ORDER[idx - 1].title}", use_container_width=True)
+    if idx < len(ORDER) - 1:
+        right.page_link(ORDER[idx + 1], label=f"Next: {ORDER[idx + 1].title} →", use_container_width=True)

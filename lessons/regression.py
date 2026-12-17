@@ -46,7 +46,7 @@ of squared residuals (SSE) as small as possible.
     sse_hat = ((y - b0_hat - b1_hat * x) ** 2).sum()
 
     section(1, "Fit the line yourself")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         b0 = st.slider("Intercept β₀", -2.0, 10.0, 2.0, 0.05)
         b1 = st.slider("Slope β₁", -2.0, 1.0, 0.0, 0.01)
@@ -134,7 +134,7 @@ The **correlation coefficient** $r$ measures how tightly points cluster around a
 (perfect downward line) through 0 (no linear relation) to +1. In simple regression $R^2 = r^2$, and the slope
 is $\\hat\\beta_1 = r\\,s_y/s_x$.
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         rho = st.slider("Correlation r", -1.0, 1.0, 0.6, 0.05)
         seed2 = reseed("corr_seed", "🎲 New sample")
@@ -160,7 +160,7 @@ Because errors are squared, a single extreme point can drag the whole line towar
 $x$ axis have the most **leverage**. Move the extra point (a crisis year) and compare the fit with and
 without it.
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         ox = st.slider("Crisis year: GDP growth (%)", -10.0, 6.0, -8.0, 0.5)
         oy = st.slider("Crisis year: default rate (%)", 0.0, 20.0, 15.0, 0.5)

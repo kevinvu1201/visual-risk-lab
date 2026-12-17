@@ -74,7 +74,7 @@ def region_figure(proba, X, y, height=420, title=None, res=160, boundary=0.5, sh
     Z = proba(np.column_stack([GX.ravel(), GY.ravel()])).reshape(GX.shape)
     fig = go.Figure()
     fig.add_trace(go.Heatmap(x=gx, y=gy, z=Z, zmin=0, zmax=1, showscale=False, zsmooth="best" if smooth else False,
-                             colorscale=[[0, "rgba(59,130,246,.30)"], [0.5, "rgba(240,240,240,.15)"],
+                             colorscale=[[0, "rgba(59,130,246,.30)"], [boundary, "rgba(240,240,240,.15)"],
                                          [1, "rgba(249,115,22,.40)"]],
                              hovertemplate="P(default) = %{z:.2f}<extra></extra>"))
     fig.add_trace(go.Contour(x=gx, y=gy, z=Z, showscale=False, contours=dict(start=boundary, end=boundary,
@@ -115,12 +115,15 @@ def tree_figure(clf, names=SHORT2, height=420):
         v = t.value[node][0]
         frac = v[1] / v.sum()
         nsamp = t.n_node_samples[node]
+        compact = counter[0] > 8
         if t.children_left[node] == -1:
-            txt = f"<b>{frac:.0%}</b> default<br>n={nsamp}"
+            txt = f"<b>{frac:.0%}</b><br>n={nsamp}" if compact else f"<b>{frac:.0%}</b> default<br>n={nsamp}"
+        elif compact:
+            txt = f"<b>{names[t.feature[node]]}≤{t.threshold[node]:.0f}</b>"
         else:
             txt = f"<b>{names[t.feature[node]]} ≤ {t.threshold[node]:.1f}</b><br>{frac:.0%} def · n={nsamp}"
         fig.add_annotation(x=x, y=y, text=txt, showarrow=False, bgcolor=blend(frac), bordercolor="#64748b",
-                           borderpad=5, font=dict(size=11, color="#0f172a"))
+                           borderpad=5, font=dict(size=12, color="#0f172a"))
     style(fig, height, None, showlegend=False, xaxis=dict(visible=False, range=[-0.7, counter[0] - 0.3]),
           yaxis=dict(visible=False, range=[min(p[1] for p in pos.values()) - 0.5, 0.5]))
     return fig
@@ -172,7 +175,7 @@ number from −∞ to +∞. It then squashes $z$ into (0, 1) with the **sigmoid*
 """)
     st.latex(r"p = \sigma(z) = \frac{1}{1 + e^{-z}} \qquad\Longleftrightarrow\qquad "
              r"z = \ln\frac{p}{1-p} \;\;(\text{the log-odds})")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         z0 = st.slider("Linear score z", -8.0, 8.0, -2.0, 0.1)
         p0 = _sigmoid(z0)
@@ -203,7 +206,7 @@ A defaulter who was given a low PD costs a lot ($-\\ln p$ explodes as $p \\to 0$
 prediction costs almost nothing. Unlike least squares there is no closed form, so a computer finds the minimum
 iteratively. Try it yourself: the model below uses $x$ = (score − 660) / 100.
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     b0_hat, b1_hat = float(lr1.intercept_[0]), float(lr1.coef_[0, 0])
 
     def logloss(b0, b1):
@@ -251,7 +254,7 @@ The model was fitted on 70% of the borrowers and is evaluated on the other 30% i
     Xtr, Xte, ytr, yte = train_test_split(X2, y, test_size=0.3, random_state=1, stratify=y)
     lr2 = LogisticRegression(penalty=None).fit(Xtr, ytr)
     pte = lr2.predict_proba(Xte)[:, 1]
-    c1, c2 = st.columns([1, 2.2])
+    c1, c2 = st.columns([1, 2])
     with c1:
         cut = st.slider("Cut-off: decline if PD ≥", 0.02, 0.9, 0.20, 0.01)
         pred = (pte >= cut).astype(int)
@@ -265,8 +268,9 @@ The model was fitted on 70% of the borrowers and is evaluated on the other 30% i
         style(cm, 230, "Test-set confusion matrix", yaxis=dict(autorange="reversed"))
         show(cm)
         m = st.columns(2)
-        m[0].metric("Defaulters caught", f"{tp / max(tp + fn, 1):.0%}", help="recall / true-positive rate")
-        m[1].metric("Good declined", f"{fp / max(fp + tn, 1):.0%}", help="false-positive rate")
+        m[0].metric("Defaulters caught", f"{tp / max(tp + fn, 1):.0%}")
+        m[1].metric("Good declined", f"{fp / max(fp + tn, 1):.0%}")
+        st.caption("Caught = true-positive rate (recall). Good declined = false-positive rate.")
     with c2:
         def proba(G):
             return lr2.predict_proba(np.column_stack([(G[:, 0] - 660) / 100, (G[:, 1] - 30) / 10]))[:, 1]
@@ -370,13 +374,20 @@ rectangles. Increase the depth to let it ask more questions.
 """)
     depth = st.slider("Maximum depth (number of questions in a row)", 1, 8, 2)
     clf = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(Xtr, ytr)
-    c1, c2 = st.columns([1.1, 1])
-    with c1:
-        show(region_figure(lambda G: clf.predict_proba(G)[:, 1], Xtr, ytr, height=440,
-                           title="Regions the tree creates (training data)"))
-    with c2:
-        if depth <= 4:
+    regions = region_figure(lambda G: clf.predict_proba(G)[:, 1], Xtr, ytr, height=440,
+                            title="Regions the tree creates (training data)")
+    if depth <= 2:
+        c1, c2 = st.columns([1.1, 1])
+        with c1:
+            show(regions)
+        with c2:
+            st.markdown("<div class='ctitle'>The tree</div>", unsafe_allow_html=True)
             show(tree_figure(clf, height=440))
+    else:
+        show(regions)
+        if depth <= 4:
+            st.markdown("<div class='ctitle'>The tree</div>", unsafe_allow_html=True)
+            show(tree_figure(clf, height=300 + 70 * depth))
         else:
             st.info("The tree diagram is hidden above depth 4 because it gets too wide to read. "
                     f"This tree has {clf.get_n_leaves()} leaves.")
@@ -397,7 +408,7 @@ impurity of each side and weights it by the side's size. It tries every threshol
 keeps the one with the **lowest weighted impurity** (the biggest *information gain*). Search for the best root
 split yourself:
 """)
-    c1, c2 = st.columns([1, 2.3])
+    c1, c2 = st.columns([1, 2])
     with c1:
         crit = st.radio("Impurity measure", ["Gini", "Entropy"], horizontal=True)
         f = st.radio("Split on", FEAT2, horizontal=False)
@@ -536,7 +547,7 @@ To predict, the forest **averages** the trees' predicted probabilities (or count
 noisy but roughly unbiased estimates reduces the noise, much as averaging coin flips did in the probability
 lesson.
 """)
-    c1, c2 = st.columns([1, 2.3])
+    c1, c2 = st.columns([1, 2])
     with c1:
         n_trees = st.slider("Number of trees", 1, 300, 50)
         mf = st.radio("Variables considered per split", [1, 2], index=0, horizontal=True,

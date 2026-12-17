@@ -53,14 +53,12 @@ dark blocks matter, and $P(D\\mid +)$ is the red block's share of that dark tota
     ]
     for x0, x1, y0, y1, col, nm in rects:
         fig.add_shape(type="rect", x0=x0, x1=x1, y0=y0, y1=y1, fillcolor=col, line=dict(color="white", width=2))
-        fig.add_scatter(x=[(x0 + x1) / 2], y=[(y0 + y1) / 2], mode="markers", marker=dict(size=1, color=col),
-                        name=f"{nm}: {(x1 - x0) * (y1 - y0):.2%}", hovertemplate=f"{nm}<br>area "
-                        f"{(x1 - x0) * (y1 - y0):.2%}<extra></extra>")
+        fig.add_scatter(x=[None], y=[None], mode="markers", name=f"{nm}: {(x1 - x0) * (y1 - y0):.2%}",
+                        marker=dict(size=13, color=col, symbol="square", line=dict(color="#94a3b8", width=1)))
     fig.add_annotation(x=prior / 2, y=1.04, text=f"Default<br>{prior:.1%}", showarrow=False, yanchor="bottom")
     fig.add_annotation(x=(1 + prior) / 2, y=1.04, text=f"No default {1 - prior:.1%}", showarrow=False,
                        yanchor="bottom")
-    style(fig, 380, None, xaxis=dict(range=[0, 1], visible=False), yaxis=dict(range=[0, 1.15], visible=False),
-          legend=dict(orientation="v", x=1.02, y=0.5))
+    style(fig, 400, None, xaxis=dict(range=[0, 1], visible=False), yaxis=dict(range=[0, 1.15], visible=False))
     show(fig)
     st.latex(rf"P(D \mid +) = \frac{{{sens:.2f} \times {prior:.3f}}}{{{sens:.2f} \times {prior:.3f} + "
              rf"{fpr:.2f} \times {1 - prior:.3f}}} = \mathbf{{{post:.1%}}}".replace("%", r"\%"))
@@ -144,7 +142,7 @@ With a **Beta(α, β)** prior the posterior is again a Beta, so the update is ju
                 "pseudo-observations.")
 
     section(1, "Prior × likelihood = posterior")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         st.markdown("**Prior**")
         a = st.slider("α (prior defaults)", 0.5, 50.0, 2.0, 0.5)
@@ -189,7 +187,7 @@ Bayesian updating is sequential: today's posterior is tomorrow's prior. Pick a '
 not know, then reveal one year of data at a time. Each curve is the posterior after another year; watch it
 narrow and drift towards the truth. It uses the prior you set above.
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         true_pd = st.slider("Hidden true PD (%)", 0.2, 15.0, 4.0, 0.2) / 100
         per_year = st.slider("Loans per year", 10, 1000, 150, 10)

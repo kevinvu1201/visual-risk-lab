@@ -34,7 +34,7 @@ Rotate the line. The dots on the line are the projections and the thin segments 
 it is largest. That angle also makes the lost segments as short as possible, because the two always add up to
 the same total.
 """)
-    c1, c2 = st.columns([1, 2.2])
+    c1, c2 = st.columns([1, 2])
     with c1:
         rho = st.slider("Correlation between the assets", -0.95, 0.95, 0.75, 0.05)
         ratio = st.slider("Volatility of asset 2 relative to asset 1", 0.3, 2.0, 1.0, 0.05)
@@ -143,28 +143,31 @@ flattens the cloud onto the plane with very little loss. Drag the 3-D chart to r
     X3 = t[:, :1] * e1 + t[:, 1:] * e2 + r.standard_normal((300, 1)) * noise * nrm
     w3, V3 = _eig(X3)
     S3 = (X3 - X3.mean(0)) @ V3
+    fig = go.Figure()
+    fig.add_scatter3d(x=X3[:, 0], y=X3[:, 1], z=X3[:, 2], mode="markers",
+                      marker=dict(size=3, color=t[:, 0], colorscale="Viridis"))
+    g = np.linspace(-7, 7, 2)
+    A, B = np.meshgrid(g, g)
+    plane = X3.mean(0) + A[..., None] * V3[:, 0] + B[..., None] * V3[:, 1] * 0.6
+    fig.add_surface(x=plane[..., 0], y=plane[..., 1], z=plane[..., 2], showscale=False, opacity=0.25,
+                    colorscale=[[0, ORANGE], [1, ORANGE]], hoverinfo="skip")
+    fig.update_layout(height=460, margin=dict(l=0, r=0, t=0, b=0), showlegend=False,
+                      scene=dict(aspectmode="data", camera=dict(eye=dict(x=1.5, y=1.5, z=0.9)),
+                                 xaxis_title="x", yaxis_title="y", zaxis_title="z"))
+    st.markdown("<div class='ctitle'>The 3-D cloud and the PC1–PC2 plane (drag to rotate)</div>",
+                unsafe_allow_html=True)
+    show(fig)
     c1, c2 = st.columns([1.3, 1])
     with c1:
-        fig = go.Figure()
-        fig.add_scatter3d(x=X3[:, 0], y=X3[:, 1], z=X3[:, 2], mode="markers",
-                          marker=dict(size=3, color=t[:, 0], colorscale="Viridis"))
-        g = np.linspace(-7, 7, 2)
-        A, B = np.meshgrid(g, g)
-        plane = X3.mean(0) + A[..., None] * V3[:, 0] + B[..., None] * V3[:, 1] * 0.6
-        fig.add_surface(x=plane[..., 0], y=plane[..., 1], z=plane[..., 2], showscale=False, opacity=0.25,
-                        colorscale=[[0, ORANGE], [1, ORANGE]])
-        fig.update_layout(height=430, margin=dict(l=0, r=0, t=10, b=0), showlegend=False,
-                          scene=dict(aspectmode="data"))
-        show(fig)
-    with c2:
         fig = go.Figure(go.Scatter(x=S3[:, 0], y=S3[:, 1], mode="markers",
                                    marker=dict(size=5, color=t[:, 0], colorscale="Viridis")))
-        style(fig, 330, "Projected onto PC1 and PC2", showlegend=False, xaxis_title="PC1",
+        style(fig, 300, "Projected onto PC1 and PC2", showlegend=False, xaxis_title="PC1",
               yaxis=dict(scaleanchor="x", title="PC2"))
         show(fig)
+    with c2:
         fig = go.Figure(go.Bar(x=["PC1", "PC2", "PC3"], y=w3 / w3.sum(), marker_color=[GREEN, PURPLE, GRAY],
                                text=[f"{v:.1%}" for v in w3 / w3.sum()], textposition="outside"))
-        style(fig, 220, "Share of variance", yaxis=dict(tickformat=".0%", range=[0, 1.1]), showlegend=False)
+        style(fig, 300, "Share of variance", yaxis=dict(tickformat=".0%", range=[0, 1.12]), showlegend=False)
         show(fig)
 
     # ---- 4
@@ -212,7 +215,7 @@ simulated daily curve changes. PCA recovers the three famous shapes from the dat
         style(fig, 380, "Scree plot", yaxis=dict(tickformat=".0%", range=[0, 1.05]), showlegend=False)
         show(fig)
     st.markdown("**Rebuild a day's curve move from only a few components.**")
-    c1, c2 = st.columns([1, 2.2])
+    c1, c2 = st.columns([1, 2])
     with c1:
         day = st.slider("Day", 0, days - 1, 37)
         k = st.slider("Components used", 1, 10, 3)

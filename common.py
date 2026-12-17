@@ -15,7 +15,7 @@ PALETTE = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, YELLOW, GRAY]
 
 _CSS = """
 <style>
-.block-container {max-width: 1150px; padding-top: 2.2rem;}
+.block-container {max-width: 1150px; padding-top: 4rem;}
 .kicker {text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; font-weight: 600;
          color: #3b82f6; margin-bottom: -0.6rem;}
 .lede {font-size: 1.15rem; line-height: 1.6; opacity: .85; max-width: 48rem;}
@@ -31,6 +31,12 @@ _CSS = """
 .risk b.lbl {color: #f97316;}
 .warn {border-left: 4px solid #8b5cf6; background: rgba(139,92,246,.08);}
 .warn b.lbl {color: #8b5cf6;}
+.stButton button {padding: .3rem .55rem; min-height: 2.4rem;}
+.stButton button p {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+[data-testid="stMetricLabel"] p {white-space: normal !important; line-height: 1.25;}
+[data-testid="stMetricValue"] {font-size: 1.6rem;}
+.ctitle {font-weight: 600; font-size: .98rem; line-height: 1.35; margin: .6rem 0 -.6rem;}
+.katex-display {overflow-x: auto; overflow-y: hidden; padding: .15rem 0;}
 .flips {font-family: ui-monospace, Consolas, monospace; letter-spacing: .15em; word-break: break-all; opacity: .8;}
 </style>
 """
@@ -67,20 +73,26 @@ def caveat(html):
 
 
 def style(fig, height=380, title=None, **kw):
+    """Common chart layout. The title is drawn by show() as page text above the chart, never inside the
+    plot, so it can't collide with a legend that wraps onto several lines on a narrow screen."""
     layout = dict(
         height=height,
-        margin=dict(l=10, r=10, t=55 if title else 30, b=10),
-        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0),
+        margin=dict(l=10, r=10, t=10, b=10, autoexpand=True),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=12)),
+        title=dict(text=""),
+        meta=dict(chart_title=title or ""),
     )
     layout.update(kw)
-    if title:
-        layout["title"] = dict(text=title, x=0, font=dict(size=15))
     fig.update_layout(**layout)
     return fig
 
 
 def show(fig, key=None):
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, key=key)
+    meta = fig.layout.meta
+    title = meta.get("chart_title") if isinstance(meta, dict) else None
+    if title:
+        st.markdown(f"<div class='ctitle'>{title}</div>", unsafe_allow_html=True)
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "responsive": True}, key=key)
 
 
 def reseed(key, label="🎲 New random sample"):

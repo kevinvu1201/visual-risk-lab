@@ -41,11 +41,11 @@ One way to read a probability is as a *long-run frequency*. If you could repeat 
 the share of times the event occurs would get closer and closer to its probability. This is the
 **law of large numbers**. Set the coin's bias below and start flipping.
 """)
-    c1, c2 = st.columns([1, 2.3])
+    c1, c2 = st.columns([1, 2])
     with c1:
         p = st.slider("True probability of heads", 0.0, 1.0, 0.5, 0.01)
         flips = _history("coin", p)
-        b = st.columns(3)
+        b = st.columns(2) + st.columns(2)
         add = 0
         if b[0].button("Flip 1", use_container_width=True):
             add = 1
@@ -55,7 +55,7 @@ the share of times the event occurs would get closer and closer to its probabili
             add = 100
         if add:
             flips.extend((_rng.random(add) < p).astype(int).tolist())
-        if st.button("Reset coin", use_container_width=True):
+        if b[3].button("Reset", key="coin_reset", use_container_width=True):
             flips.clear()
         n, h = len(flips), sum(flips)
         m1, m2 = st.columns(2)
@@ -110,7 +110,7 @@ towards $\\mathbb{E}[X]$.
     ex = float((faces * probs).sum())
     var = float(((faces - ex) ** 2 * probs).sum())
     rolls = _history("die", tuple(w))
-    c1, c2 = st.columns([1, 2.3])
+    c1, c2 = st.columns([1, 2])
     with c1:
         b = st.columns(2)
         add = 0
@@ -162,7 +162,7 @@ losses. The full **loss distribution** is a different matter. Below, each scenar
 defaults on a portfolio. The **asset correlation** ρ makes defaults bunch together through a shared economic
 factor (the one-factor model used in Basel IRB). Turn it up and watch the mean stay put while the tail grows.
 """)
-    c1, c2 = st.columns([1, 2.3])
+    c1, c2 = st.columns([1, 2])
     with c1:
         n_loans = st.slider("Number of loans", 50, 2000, 500, 50)
         pd_ = st.slider("PD per loan (%)", 0.1, 20.0, 2.0, 0.1) / 100
@@ -296,7 +296,7 @@ Both kinds have a **cumulative distribution function** (CDF), $F(x) = P(X \\le x
 The probability of a range is just the rise of the CDF across it: $P(a < X \\le b) = F(b) - F(a)$.
 """)
     section(1, "Explore a distribution")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         kind = st.radio("Type", ["Discrete", "Continuous"], horizontal=True)
         table = DISCRETE if kind == "Discrete" else CONTINUOUS
@@ -373,6 +373,8 @@ The probability of a range is just the rise of the CDF across it: $P(a < X \\le 
                 fig.update_yaxes(range=[0, np.nanpercentile(finite, 97) * 1.4])
         style(fig, 330, "PMF (bar height = probability)" if kind == "Discrete" else "PDF (area = probability)",
               barmode="overlay")
+        if kind == "Discrete":
+            fig.update_xaxes(dtick=1 if hi - lo <= 20 else None, tickformat="d")
         show(fig)
         if show_cdf:
             fig = go.Figure()
@@ -390,6 +392,8 @@ The probability of a range is just the rise of the CDF across it: $P(a < X \\le 
             fig.add_annotation(xref="paper", x=0.03, y=(fa + fb) / 2, text=f"F(b) − F(a) = {fb - fa:.3f}",
                                showarrow=False, xanchor="left", font=dict(color=ORANGE))
             style(fig, 250, "CDF  F(x) = P(X ≤ x)", yaxis_range=[0, 1.02], showlegend=False)
+            if kind == "Discrete":
+                fig.update_xaxes(dtick=1 if hi - lo <= 20 else None, tickformat="d")
             show(fig)
     key_idea(f"<b>{name}.</b> {spec['what']}")
     risk_note(spec["risk"])
@@ -404,11 +408,11 @@ def _bimodal(r, size):
 
 
 POPULATIONS = {
-    "Exponential (right-skewed)": (lambda r, s: r.exponential(1.0, s), 1.0, 1.0),
-    "Uniform(0, 1)": (lambda r, s: r.random(s), 0.5, np.sqrt(1 / 12)),
-    "Default indicator (PD = 5%)": (lambda r, s: (r.random(s) < 0.05).astype(float), 0.05, np.sqrt(0.05 * 0.95)),
-    "Bimodal (two humps)": (_bimodal, 0.0, np.sqrt(4 + 0.36)),
-    "Log-normal (long right tail)": (lambda r, s: r.lognormal(0, 0.9, s), np.exp(0.405),
+    "Exponential (skewed)": (lambda r, s: r.exponential(1.0, s), 1.0, 1.0),
+    "Uniform": (lambda r, s: r.random(s), 0.5, np.sqrt(1 / 12)),
+    "Defaults (PD 5%)": (lambda r, s: (r.random(s) < 0.05).astype(float), 0.05, np.sqrt(0.05 * 0.95)),
+    "Bimodal": (_bimodal, 0.0, np.sqrt(4 + 0.36)),
+    "Log-normal (long tail)": (lambda r, s: r.lognormal(0, 0.9, s), np.exp(0.405),
                                      np.sqrt((np.exp(0.81) - 1) * np.exp(0.81))),
 }
 
@@ -428,7 +432,7 @@ gives a different average. The central limit theorem says that for large enough 
     st.markdown("whatever the shape of the population, as long as its variance is finite. The standard deviation "
                 "of $\\bar X$, $\\sigma/\\sqrt{n}$, is called the **standard error**.")
     section(1, "Watch the averages become normal")
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         pop = st.selectbox("Population", list(POPULATIONS))
         n = st.slider("Sample size n (draws per average)", 1, 200, 5)
@@ -456,8 +460,8 @@ gives a different average. The central limit theorem says that for large enough 
         style(fig, 300, f"Distribution of the sample mean (n = {n})")
         show(fig)
     key_idea("Start with n = 1: the averages look exactly like the population. Push n up and the histogram "
-             "turns into a bell that tightens around μ. Skewed or discrete populations (try the default "
-             "indicator) need a larger n before the bell looks right.")
+             "turns into a bell that tightens around μ. Skewed or discrete populations (try "
+             "'Defaults (PD 5%)') need a larger n before the bell looks right.")
     risk_note("An observed default rate is an average of 0/1 default indicators. For a portfolio of n loans it "
               "is roughly normal with mean PD and standard error √(PD(1−PD)/n), which is how confidence "
               "intervals for default rates and the 'traffic-light' tests in PD validation are built. With low "
@@ -485,7 +489,7 @@ natural **estimator** is the observed default rate $\\hat p = k/n$. Another year
 different $\\hat p$. The spread of $\\hat p$ across these imaginary repetitions is its **sampling distribution**.
 A good estimator is centred on the truth (**unbiased**) and has a small spread (**low variance**).
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         p_true = st.slider("True PD (%)", 0.5, 20.0, 3.0, 0.5, key="inf_p") / 100
         n = st.slider("Loans observed per sample", 20, 5000, 300, 10, key="inf_n")
@@ -511,7 +515,7 @@ the *procedure*, not to any one interval: if you repeated the study many times, 
 built would contain the true value. Each horizontal line below is one study measuring the average LGD of a
 loan book whose true mean is 40%. Red intervals missed.
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         conf = st.slider("Confidence level (%)", 50, 99, 95) / 100
         n_ci = st.slider("Observations per study", 3, 200, 20)
@@ -551,7 +555,7 @@ $H_0: p = p_0$) and asks how surprising the data would be. Under $H_0$ the numbe
 Binomial($n$, $p_0$). The **p-value** is the probability of seeing $k$ *or more* defaults if $H_0$ were true.
 A small p-value (below the chosen significance level α) is evidence the PD is too low.
 """)
-    c1, c2 = st.columns([1, 2.4])
+    c1, c2 = st.columns([1, 2])
     with c1:
         p0 = st.slider("Model PD p₀ (%)", 0.2, 10.0, 2.0, 0.1) / 100
         n_b = st.slider("Loans in the grade", 50, 5000, 1000, 50)
